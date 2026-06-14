@@ -183,6 +183,10 @@ class QuickOpenCommand {
         })
         .then(() => {
           this._cancelFn = null
+          if (canceled) {
+            reject()
+            return
+          }
           resolve(
             searchResult.map((pathname) => {
               const item: QuickOpenSubcommand = { id: pathname }

@@ -111,6 +111,7 @@ const query = ref('')
 const selectedCommandIndex = ref(-1)
 const availableCommands = ref<CommandItem[]>([])
 const searcherBusy = ref(false)
+let searchSeq = 0
 
 const commandCenterStore = useCommandCenterStore()
 
@@ -159,6 +160,7 @@ const handleShow = (command?: unknown) => {
 
 const handleDialogClose = () => {
   // Reset all settings
+  ++searchSeq
   selectedCommandIndex.value = -1
   query.value = ''
   availableCommands.value = []
@@ -261,14 +263,17 @@ const updateCommands = () => {
 
   // Allow to handle search result by command (e.g. quick search).
   if (cmd.search) {
+    const seq = ++searchSeq
     searcherBusy.value = true
     cmd.search(queryString)
       .then((result) => {
+        if (seq !== searchSeq) return
         searcherBusy.value = false
         availableCommands.value = result || []
         selectedCommandIndex.value = availableCommands.value.length ? 0 : -1
       })
       .catch((error: unknown) => {
+        if (seq !== searchSeq) return
         // The query was cancel or restarted if `message` is null.
         const err = error as { message?: string } | null | undefined
         if (err && err.message) {
