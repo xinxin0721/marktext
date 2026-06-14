@@ -61,23 +61,33 @@ export const useLayoutStore = defineStore('layout', () => {
     return Number(sideBarWidth.value)
   })
 
+  // Single entry-point for view-layout menu dispatch: sends the full
+  // sidebar+tabbar state to the main process and persists the sidebar
+  // visibility preference. All actions that mutate showSideBar / showTabBar
+  // funnel through this helper so the native menu checkboxes and the
+  // preference store stay in sync from exactly one code path.
+  //
+  // Note: this replaces the old `mt::update-sidebar-menu` IPC, which only
+  // updated the sidebar checkbox. `mt::view-layout-changed` with a
+  // `showSideBar` key is handled by the same `viewLayoutChanged` function
+  // in the main process and covers the sidebar checkbox as a strict superset.
+  function commitViewLayout(): void {
+    const { windowId } = window.marktext?.env ?? {}
+    window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
+      showSideBar: showSideBar.value,
+      showTabBar: showTabBar.value
+    })
+    const preferencesStore = usePreferencesStore()
+    preferencesStore.SET_SINGLE_PREFERENCE({
+      type: 'sideBarVisibility',
+      value: showSideBar.value
+    })
+  }
+
   function SET_LAYOUT(
     layout: LayoutPartial,
     { scheduleBufferUpdate = true }: SetLayoutOptions = {}
   ): void {
-    if (layout.showSideBar !== undefined) {
-      const { windowId } = window.marktext?.env ?? {}
-      window.electron.ipcRenderer.send(
-        'mt::update-sidebar-menu',
-        Number(windowId),
-        !!layout.showSideBar
-      )
-      const preferencesStore = usePreferencesStore()
-      preferencesStore.SET_SINGLE_PREFERENCE({
-        type: 'sideBarVisibility',
-        value: !!layout.showSideBar
-      })
-    }
     // Match the pre-migration `Object.assign(this, layout)` semantics: assign
     // each known field as-is (no normalization here; SET_SIDE_BAR_WIDTH owns
     // sideBarWidth's normalization), and skip unknown keys silently.
@@ -85,6 +95,13 @@ export const useLayoutStore = defineStore('layout', () => {
     if (layout.showSideBar !== undefined) showSideBar.value = !!layout.showSideBar
     if (layout.showTabBar !== undefined) showTabBar.value = !!layout.showTabBar
     if (layout.sideBarWidth !== undefined) sideBarWidth.value = layout.sideBarWidth as number
+
+    // Only dispatch menu updates when a visibility field actually changed —
+    // pure rightColumn / sideBarWidth changes don't affect menu checkboxes.
+    if (layout.showSideBar !== undefined || layout.showTabBar !== undefined) {
+      commitViewLayout()
+    }
+
     if (scheduleBufferUpdate) {
       debouncedSendBufferedState()
     }
@@ -118,15 +135,11 @@ export const useLayoutStore = defineStore('layout', () => {
   function TOGGLE_LAYOUT_ENTRY(entryName: 'showSideBar' | 'showTabBar'): void {
     if (entryName === 'showSideBar') {
       showSideBar.value = !showSideBar.value
-      const preferencesStore = usePreferencesStore()
-      preferencesStore.SET_SINGLE_PREFERENCE({
-        type: 'sideBarVisibility',
-        value: !!showSideBar.value
-      })
     } else if (entryName === 'showTabBar') {
       showTabBar.value = !showTabBar.value
     }
     debouncedSendBufferedState()
+    commitViewLayout()
   }
 
   function SET_SIDE_BAR_WIDTH(
@@ -162,21 +175,17 @@ export const useLayoutStore = defineStore('layout', () => {
     })
 
     bus.on('view:toggle-layout-entry', (entryName: unknown) => {
-      const name = entryName as 'showSideBar' | 'showTabBar'
-      TOGGLE_LAYOUT_ENTRY(name)
-      const { windowId } = window.marktext?.env ?? {}
-      window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
-        [name]: name === 'showSideBar' ? showSideBar.value : showTabBar.value
-      })
+      // commitViewLayout (called inside TOGGLE_LAYOUT_ENTRY) already sends
+      // the full showSideBar+showTabBar state via mt::view-layout-changed,
+      // so no additional partial send is needed here.
+      TOGGLE_LAYOUT_ENTRY(entryName as 'showSideBar' | 'showTabBar')
     })
   }
 
+  // Public action — external callers (editor.ts, project.ts) invoke this
+  // after layout mutations that don't already call commitViewLayout internally.
   function DISPATCH_LAYOUT_MENU_ITEMS(): void {
-    const { windowId } = window.marktext?.env ?? {}
-    window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
-      showTabBar: showTabBar.value,
-      showSideBar: showSideBar.value
-    })
+    commitViewLayout()
   }
 
   function CHANGE_SIDE_BAR_WIDTH(width: number | string): void {
