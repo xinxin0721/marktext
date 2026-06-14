@@ -168,7 +168,10 @@ const showNoFolderOpenedMessage = computed(() => {
 
 const showNoResultFoundMessage = computed(() => {
   return (
-    searchResult.value.length === 0 && searcherRunning.value === false && keyword.value.length > 0
+    searchResult.value.length === 0 &&
+    searcherRunning.value === false &&
+    keyword.value.length > 0 &&
+    !searchErrorString.value
   )
 })
 
@@ -241,6 +244,7 @@ const search = (): void => {
       canceled = true
       cancellable.cancel()
       log.error('Error while searching in directory:', err)
+      searchErrorString.value = err instanceof Error ? err.message : String(err)
       searchResult.value = []
       searcherRunning.value = false
       searcherCancelCallback = null
@@ -406,6 +410,7 @@ onMounted(() => {
 }
 .search-message-section {
   overflow-wrap: break-word;
+  white-space: pre-line;
 }
 .search-result-info,
 .search-message-section {
