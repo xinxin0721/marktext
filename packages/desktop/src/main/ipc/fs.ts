@@ -2,17 +2,9 @@ import fs from 'fs-extra'
 import { statSync, constants, type Stats } from 'fs'
 import { ipcMain } from 'electron'
 import { isFile as commonIsFile, isDirectory as commonIsDirectory } from 'common/filesystem'
+import type { SerializedStat } from '@shared/types/files'
 
-interface SerializedStat {
-  size: number
-  mtimeMs: number
-  ctimeMs: number
-  isFile: boolean
-  isDirectory: boolean
-  isSymbolicLink: boolean
-}
-
-const serializeStat = (stats: Stats): SerializedStat => ({
+export const serializeStat = (stats: Stats): SerializedStat => ({
   size: stats.size,
   mtimeMs: stats.mtimeMs,
   ctimeMs: stats.ctimeMs,
@@ -21,7 +13,7 @@ const serializeStat = (stats: Stats): SerializedStat => ({
   isSymbolicLink: stats.isSymbolicLink()
 })
 
-const toBuffer = (data: unknown): unknown => {
+export const toBuffer = (data: unknown): unknown => {
   if (data == null) return data
   if (Buffer.isBuffer(data)) return data
   if (data instanceof Uint8Array) return Buffer.from(data)

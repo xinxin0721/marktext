@@ -11,7 +11,7 @@ import type {
   BootInfo
 } from '@shared/types/ipc'
 import type { MenuTemplate, MenuPopupPosition } from '@shared/types/menu'
-import type { SerializedStat } from '@shared/types/files'
+import type { SerializedStat, FileData, ReadFileResult } from '@shared/types/files'
 
 declare global {
   // ---- Build-time defines (electron-vite `define`) ----
@@ -102,11 +102,11 @@ declare global {
     emptyDir(p: string): Promise<void>
     copy(src: string, dest: string): Promise<void>
     ensureDir(p: string): Promise<void>
-    outputFile(p: string, data: string | Uint8Array): Promise<void>
+    outputFile(p: string, data: FileData): Promise<void>
     move(src: string, dest: string): Promise<void>
     stat(p: string): Promise<SerializedStat>
-    writeFile(p: string, data: string | Uint8Array): Promise<void>
-    readFile(p: string, encoding?: string): Promise<string | Uint8Array>
+    writeFile(p: string, data: FileData): Promise<void>
+    readFile(p: string, encoding?: string): Promise<ReadFileResult>
     pathExists(p: string): Promise<boolean>
     unlink(p: string): Promise<void>
     readdir(p: string): Promise<string[]>

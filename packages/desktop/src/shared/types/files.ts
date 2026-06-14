@@ -9,10 +9,17 @@ export type LineEnding = 'lf' | 'crlf'
 export interface SerializedStat {
   size: number
   mtimeMs: number
+  ctimeMs: number
   isFile: boolean
   isDirectory: boolean
-  isSymbolicLink?: boolean
+  isSymbolicLink: boolean
 }
+
+/** Data accepted by `writeFile` / `outputFile` across the IPC bridge. */
+export type FileData = string | Uint8Array
+
+/** Return type of `readFile` across the IPC bridge. */
+export type ReadFileResult = string | Uint8Array
 
 export interface MarkdownDocument {
   markdown: string
