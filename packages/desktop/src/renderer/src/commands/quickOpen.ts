@@ -35,6 +35,7 @@ class QuickOpenCommand {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private _directorySearcher: any
   private _cancelFn: CancelFn
+  private _searchGeneration: number
 
   constructor(rootState: RootState) {
     this.id = 'file.quick-open'
@@ -51,6 +52,7 @@ class QuickOpenCommand {
 
     this._directorySearcher = new FileSearcher()
     this._cancelFn = null
+    this._searchGeneration = 0
   }
 
   search = async(query: string): Promise<QuickOpenSubcommand[]> => {
@@ -65,6 +67,9 @@ class QuickOpenCommand {
       this._cancelFn = null
     }
 
+    // Bump generation so any in-flight _doSearch rejects as stale.
+    const generation = ++this._searchGeneration
+
     const timeout = delay(300)
     this._cancelFn = () => {
       // `delay` returns a promise with a `cancel` attached.
@@ -74,7 +79,7 @@ class QuickOpenCommand {
     }
 
     await timeout
-    return this._doSearch(query)
+    return this._doSearch(query, generation)
   }
 
   run = async(): Promise<void> => {
@@ -113,7 +118,7 @@ class QuickOpenCommand {
 
   // --- private ------------------------------------------
 
-  _doSearch = (query: string): QuickOpenSubcommand[] | Promise<QuickOpenSubcommand[]> => {
+  _doSearch = (query: string, generation: number): QuickOpenSubcommand[] | Promise<QuickOpenSubcommand[]> => {
     this._cancelFn = null
     const { _editorState, _folderState } = this
     const isRootDirOpened = !!_folderState.projectTree
@@ -183,6 +188,12 @@ class QuickOpenCommand {
         })
         .then(() => {
           this._cancelFn = null
+          // If a newer search has started, reject this stale result so it
+          // cannot overwrite the current result list.
+          if (this._searchGeneration !== generation) {
+            reject(new Error(null as unknown as string))
+            return
+          }
           resolve(
             searchResult.map((pathname) => {
               const item: QuickOpenSubcommand = { id: pathname }
@@ -194,6 +205,12 @@ class QuickOpenCommand {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         .catch((error: any) => {
           this._cancelFn = null
+          // If superseded by a newer search, swallow the original error and
+          // reject with null (cancel semantics) so the palette ignores it.
+          if (this._searchGeneration !== generation) {
+            reject(new Error(null as unknown as string))
+            return
+          }
           reject(error)
         })
 

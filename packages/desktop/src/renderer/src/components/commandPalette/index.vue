@@ -112,6 +112,10 @@ const selectedCommandIndex = ref(-1)
 const availableCommands = ref<CommandItem[]>([])
 const searcherBusy = ref(false)
 
+// Monotonic token bumped on every updateCommands call so stale async
+// search results (from a previous query) cannot overwrite the current list.
+let searchToken = 0
+
 const commandCenterStore = useCommandCenterStore()
 
 onBeforeUpdate(() => {
@@ -162,6 +166,7 @@ const handleDialogClose = () => {
   selectedCommandIndex.value = -1
   query.value = ''
   availableCommands.value = []
+  searchToken++
   if (currentCommand.value?.unload) {
     currentCommand.value.unload()
   }
@@ -261,14 +266,19 @@ const updateCommands = () => {
 
   // Allow to handle search result by command (e.g. quick search).
   if (cmd.search) {
+    const token = ++searchToken
     searcherBusy.value = true
     cmd.search(queryString)
       .then((result) => {
+        // Ignore results from a superseded query.
+        if (token !== searchToken) return
         searcherBusy.value = false
         availableCommands.value = result || []
         selectedCommandIndex.value = availableCommands.value.length ? 0 : -1
       })
       .catch((error: unknown) => {
+        // Ignore errors from a superseded query.
+        if (token !== searchToken) return
         // The query was cancel or restarted if `message` is null.
         const err = error as { message?: string } | null | undefined
         if (err && err.message) {
