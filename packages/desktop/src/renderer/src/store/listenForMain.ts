@@ -10,6 +10,7 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
         rightColumn: 'search',
         showSideBar: true
       })
+      layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
     }
     bus.emit(type, type)
   }

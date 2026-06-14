@@ -65,22 +65,6 @@ export const useLayoutStore = defineStore('layout', () => {
     layout: LayoutPartial,
     { scheduleBufferUpdate = true }: SetLayoutOptions = {}
   ): void {
-    if (layout.showSideBar !== undefined) {
-      const { windowId } = window.marktext?.env ?? {}
-      window.electron.ipcRenderer.send(
-        'mt::update-sidebar-menu',
-        Number(windowId),
-        !!layout.showSideBar
-      )
-      const preferencesStore = usePreferencesStore()
-      preferencesStore.SET_SINGLE_PREFERENCE({
-        type: 'sideBarVisibility',
-        value: !!layout.showSideBar
-      })
-    }
-    // Match the pre-migration `Object.assign(this, layout)` semantics: assign
-    // each known field as-is (no normalization here; SET_SIDE_BAR_WIDTH owns
-    // sideBarWidth's normalization), and skip unknown keys silently.
     if (layout.rightColumn !== undefined) rightColumn.value = layout.rightColumn
     if (layout.showSideBar !== undefined) showSideBar.value = !!layout.showSideBar
     if (layout.showTabBar !== undefined) showTabBar.value = !!layout.showTabBar
@@ -118,11 +102,6 @@ export const useLayoutStore = defineStore('layout', () => {
   function TOGGLE_LAYOUT_ENTRY(entryName: 'showSideBar' | 'showTabBar'): void {
     if (entryName === 'showSideBar') {
       showSideBar.value = !showSideBar.value
-      const preferencesStore = usePreferencesStore()
-      preferencesStore.SET_SINGLE_PREFERENCE({
-        type: 'sideBarVisibility',
-        value: !!showSideBar.value
-      })
     } else if (entryName === 'showTabBar') {
       showTabBar.value = !showTabBar.value
     }
@@ -162,21 +141,35 @@ export const useLayoutStore = defineStore('layout', () => {
     })
 
     bus.on('view:toggle-layout-entry', (entryName: unknown) => {
-      const name = entryName as 'showSideBar' | 'showTabBar'
-      TOGGLE_LAYOUT_ENTRY(name)
-      const { windowId } = window.marktext?.env ?? {}
-      window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
-        [name]: name === 'showSideBar' ? showSideBar.value : showTabBar.value
-      })
+      TOGGLE_LAYOUT_ENTRY(entryName as 'showSideBar' | 'showTabBar')
+      DISPATCH_LAYOUT_MENU_ITEMS()
+    })
+  }
+
+  /**
+   * Single entry-point for view-layout menu sync: persists the sidebar
+   * preference and sends both menu-checkbox IPCs so that the Edit-menu
+   * sidebar item and the View-menu sidebar/tabbar items stay in sync.
+   */
+  function _syncViewMenu(): void {
+    const { windowId } = window.marktext?.env ?? {}
+    const wid = Number(windowId)
+
+    const preferencesStore = usePreferencesStore()
+    preferencesStore.SET_SINGLE_PREFERENCE({
+      type: 'sideBarVisibility',
+      value: showSideBar.value
+    })
+
+    window.electron.ipcRenderer.send('mt::update-sidebar-menu', wid, showSideBar.value)
+    window.electron.ipcRenderer.send('mt::view-layout-changed', wid, {
+      showTabBar: showTabBar.value,
+      showSideBar: showSideBar.value
     })
   }
 
   function DISPATCH_LAYOUT_MENU_ITEMS(): void {
-    const { windowId } = window.marktext?.env ?? {}
-    window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
-      showTabBar: showTabBar.value,
-      showSideBar: showSideBar.value
-    })
+    _syncViewMenu()
   }
 
   function CHANGE_SIDE_BAR_WIDTH(width: number | string): void {
