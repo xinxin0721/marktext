@@ -15,6 +15,7 @@ import { wordCount as getWordCount } from '@muyajs/core'
 import { adjustCursor } from '../../util'
 import bus from '../../bus'
 import { oneDarkThemes, railscastsThemes } from '@/config'
+import { replaceImagePlaceholder } from './sourceCodeImageReplace'
 
 // CodeMirror 5 ships no first-party types; the wrapper in src/renderer/src/
 // codeMirror/index.ts also keeps the surface intentionally loose.
@@ -215,48 +216,36 @@ const handleImageAction = (payload: unknown) => {
   const value: string = editor.value.getValue()
   const focus = editor.value.getCursor('focus')
   const anchor = editor.value.getCursor('anchor')
-  const lines: string[] = value.split('\n')
-  const index = lines.findIndex((line: string) => line.indexOf(id) > 0)
 
-  if (index > -1) {
-    const oldLine = lines[index]
-    lines[index] = oldLine.replace(new RegExp(`!\\[${id}\\]\\(.*\\)`), `![${alt}](${result})`)
-    const newValue = lines.join('\n')
-    editor.value.setValue(newValue)
-    const match = /(!\[.*\]\(.*\))/.exec(oldLine)
-    if (!match) {
-      // t('editor.sourceCode.imageStructureDeletedComment')
+  const replaced = replaceImagePlaceholder(value, id, alt, result)
+  if (!replaced) return
+
+  editor.value.setValue(replaced.newValue)
+
+  const { lineIndex, oldRange, delta } = replaced
+
+  const adjustPointer = (pointer: CMCursor) => {
+    if (!pointer) {
       return
     }
-    const range = {
-      start: match.index,
-      end: match.index + match[1].length
+    if (pointer.line !== lineIndex) {
+      return
     }
-    const delta = alt.length + result.length + 5 - match[1].length
-
-    const adjustPointer = (pointer: CMCursor) => {
-      if (!pointer) {
-        return
-      }
-      if (pointer.line !== index) {
-        return
-      }
-      if (pointer.ch <= range.start) {
-        // do nothing.
-      } else if (pointer.ch > range.start && pointer.ch < range.end) {
-        pointer.ch = range.start + alt.length + result.length + 5
-      } else {
-        pointer.ch += delta
-      }
-    }
-
-    adjustPointer(focus)
-    adjustPointer(anchor)
-    if (focus && anchor) {
-      editor.value.setSelection(anchor, focus, { scroll: true })
+    if (pointer.ch <= oldRange.start) {
+      // do nothing.
+    } else if (pointer.ch > oldRange.start && pointer.ch < oldRange.end) {
+      pointer.ch = oldRange.start + alt.length + result.length + 5
     } else {
-      setCursorAtFirstLine(editor.value)
+      pointer.ch += delta
     }
+  }
+
+  adjustPointer(focus)
+  adjustPointer(anchor)
+  if (focus && anchor) {
+    editor.value.setSelection(anchor, focus, { scroll: true })
+  } else {
+    setCursorAtFirstLine(editor.value)
   }
 }
 
