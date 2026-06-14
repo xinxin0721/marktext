@@ -177,6 +177,45 @@ export const animatedScrollTo = function(
   requestAnimationFrame(animateScroll)
 }
 
+export const escapeRegExp = (str: string): string => {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export interface ImageReplacementResult {
+  newValue: string
+  index: number
+  matchIndex: number
+  oldMatch: string
+  replacement: string
+}
+
+export const replaceImagePlaceholder = (
+  value: string,
+  id: string,
+  result: string,
+  alt: string
+): ImageReplacementResult | null => {
+  const lines = value.split('\n')
+  const index = lines.findIndex((line: string) => line.indexOf(id) > 0)
+  if (index === -1) return null
+
+  const oldLine = lines[index]
+  const escapedId = escapeRegExp(id)
+  const placeholderRegex = new RegExp(`!\\[${escapedId}\\]\\(.*\\)`)
+  const match = placeholderRegex.exec(oldLine)
+  if (!match) return null
+
+  const replacement = `![${alt}](${result})`
+  lines[index] = oldLine.replace(placeholderRegex, replacement)
+  return {
+    newValue: lines.join('\n'),
+    index,
+    matchIndex: match.index,
+    oldMatch: match[0],
+    replacement
+  }
+}
+
 export const getUniqueId = (): string => {
   return `${ID_PREFIX}${id++}`
 }
