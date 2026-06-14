@@ -32,8 +32,7 @@ class QuickOpenCommand {
   subcommandSelectedIndex: number
   private _editorState: EditorState
   private _folderState: FolderState
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private _directorySearcher: any
+  private _directorySearcher: FileSearcher
   private _cancelFn: CancelFn
 
   constructor(rootState: RootState) {
@@ -162,8 +161,8 @@ class QuickOpenCommand {
     // Search root directory on disk.
     return new Promise<QuickOpenSubcommand[]>((resolve, reject) => {
       let canceled = false
-      const promises = this._directorySearcher
-        .search([rootPath], '', {
+      const search = this._directorySearcher
+        .search([rootPath!], '', {
           didMatch: (result: string) => {
             if (canceled) return
             searchResult.push(result)
@@ -172,15 +171,15 @@ class QuickOpenCommand {
             // Cancel when more than 30 files were found. User should specify the search query.
             if (!canceled && numPathsFound > 30) {
               canceled = true
-              if (promises.cancel) {
-                promises.cancel()
-              }
+              search.cancel()
             }
           },
 
           // Only search markdown files that contain the query string.
           inclusions: this._getInclusions(query)
         })
+
+      search
         .then(() => {
           this._cancelFn = null
           resolve(
@@ -200,9 +199,7 @@ class QuickOpenCommand {
       this._cancelFn = () => {
         this._cancelFn = null
         canceled = true
-        if (promises.cancel) {
-          promises.cancel()
-        }
+        search.cancel()
       }
     })
   }

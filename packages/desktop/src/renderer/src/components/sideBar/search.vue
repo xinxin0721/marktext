@@ -201,13 +201,13 @@ const search = (): void => {
   // Keep a handle on the cancellable thenable separately from the chained
   // `.then().catch()` (which is a plain `Promise<void>` and loses `cancel`).
   const cancellable = ripgrepDirectorySearcher.search([rootDirectoryPath], keyword.value, {
-    didMatch: (res: unknown) => {
+    didMatch: (res: SearchResult) => {
       if (canceled) return
-      newSearchResult.push(res as SearchResult)
+      newSearchResult.push(res)
     },
-    didSearchPaths: (numPathsFound: unknown) => {
+    didSearchPaths: (numPathsFound: number) => {
       // More than 100 files with (multiple) matches were found.
-      if (!canceled && typeof numPathsFound === 'number' && numPathsFound > 100) {
+      if (!canceled && numPathsFound > 100) {
         canceled = true
         cancellable.cancel()
         searchErrorString.value = t('search.searchLimited', { count: 100 })
@@ -221,7 +221,7 @@ const search = (): void => {
 
     // Options loaded from settings
     exclusions: searchExclusions.value,
-    maxFileSize: searchMaxFileSize.value || null,
+    maxFileSize: searchMaxFileSize.value || undefined,
     includeHidden: searchIncludeHidden.value,
     noIgnore: searchNoIgnore.value,
     followSymlinks: searchFollowSymlinks.value,

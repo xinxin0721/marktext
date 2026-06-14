@@ -32,6 +32,14 @@ import type {
 } from './files'
 import type { BufferedState as BufferedStateType } from './bufferedState'
 import type { MenuTemplate, MenuPopupPosition } from './menu'
+import type {
+  RipgrepRequest,
+  RgMatchEvent,
+  RgProgressEvent,
+  RgDoneEvent,
+  RgErrorEvent,
+  RgCancelledEvent
+} from './ripgrep'
 
 // =================================================================
 // Invoke channels (renderer → main, returns Promise<T>)
@@ -69,7 +77,7 @@ export interface IpcInvokeChannels {
   }
   'mt::keybinding-save-user-keybindings': { args: [bindings: unknown]; ret: boolean }
   'mt::paths::is-image': { args: [path: string]; ret: boolean }
-  'mt::rg::start': { args: [req: unknown]; ret: { searchId: string } }
+  'mt::rg::start': { args: [req: RipgrepRequest]; ret: boolean }
   'mt::shell::open-external': { args: [url: string]; ret: void }
   'mt::shell::open-path': { args: [fullPath: string]; ret: string }
   'mt::spellchecker-get-available-dictionaries': { args: []; ret: string[] }
@@ -253,11 +261,11 @@ export interface IpcMainEventChannels {
   ]
   'mt::pandoc-not-exists': [opts: Record<string, unknown>]
   'mt::print-service-clearup': []
-  'mt::rg::cancelled': [payload: unknown]
-  'mt::rg::done': [payload: unknown]
-  'mt::rg::error': [payload: unknown]
-  'mt::rg::match': [payload: unknown]
-  'mt::rg::progress': [payload: unknown]
+  'mt::rg::cancelled': [payload: RgCancelledEvent]
+  'mt::rg::done': [payload: RgDoneEvent]
+  'mt::rg::error': [payload: RgErrorEvent]
+  'mt::rg::match': [payload: RgMatchEvent]
+  'mt::rg::progress': [payload: RgProgressEvent]
   'mt::screenshot-captured': []
   'mt::set-line-ending': [lineEnding: LineEnding]
   'mt::set-pathname': [payload: { id: string; pathname: string; filename: string }]

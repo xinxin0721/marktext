@@ -17,6 +17,14 @@ import type {
   IpcMainEventChannels,
   BootInfo
 } from '@shared/types/ipc'
+import type {
+  RipgrepRequest,
+  RgMatchEvent,
+  RgProgressEvent,
+  RgDoneEvent,
+  RgErrorEvent,
+  RgCancelledEvent
+} from '@shared/types/ripgrep'
 
 type RendererEventListener<K extends keyof IpcMainEventChannels> = (
   event: IpcRendererEvent,
@@ -187,34 +195,35 @@ const i18nAPI = {
   loadTranslations: (language: string) => invoke('mt::i18n::load', language)
 }
 
-type RipgrepHandler = (payload: unknown) => void
 const ripgrepAPI = {
-  start: (req: unknown) => invoke('mt::rg::start', req),
+  start: (req: RipgrepRequest) => invoke('mt::rg::start', req),
   cancel: (searchId: string) => send('mt::rg::cancel', searchId),
-  onMatch: (handler: RipgrepHandler) => {
-    const sub = (_e: IpcRendererEvent, payload: unknown) => handler(payload)
-    ipcRenderer.on('mt::rg::match', sub)
-    return () => ipcRenderer.removeListener('mt::rg::match', sub)
+  onMatch: (handler: (payload: RgMatchEvent) => void) => {
+    const sub = (_e: IpcRendererEvent, payload: RgMatchEvent) => handler(payload)
+    ipcRenderer.on('mt::rg::match', sub as (...args: unknown[]) => void)
+    return () => ipcRenderer.removeListener('mt::rg::match', sub as (...args: unknown[]) => void)
   },
-  onProgress: (handler: RipgrepHandler) => {
-    const sub = (_e: IpcRendererEvent, payload: unknown) => handler(payload)
-    ipcRenderer.on('mt::rg::progress', sub)
-    return () => ipcRenderer.removeListener('mt::rg::progress', sub)
+  onProgress: (handler: (payload: RgProgressEvent) => void) => {
+    const sub = (_e: IpcRendererEvent, payload: RgProgressEvent) => handler(payload)
+    ipcRenderer.on('mt::rg::progress', sub as (...args: unknown[]) => void)
+    return () =>
+      ipcRenderer.removeListener('mt::rg::progress', sub as (...args: unknown[]) => void)
   },
-  onDone: (handler: RipgrepHandler) => {
-    const sub = (_e: IpcRendererEvent, payload: unknown) => handler(payload)
-    ipcRenderer.on('mt::rg::done', sub)
-    return () => ipcRenderer.removeListener('mt::rg::done', sub)
+  onDone: (handler: (payload: RgDoneEvent) => void) => {
+    const sub = (_e: IpcRendererEvent, payload: RgDoneEvent) => handler(payload)
+    ipcRenderer.on('mt::rg::done', sub as (...args: unknown[]) => void)
+    return () => ipcRenderer.removeListener('mt::rg::done', sub as (...args: unknown[]) => void)
   },
-  onError: (handler: RipgrepHandler) => {
-    const sub = (_e: IpcRendererEvent, payload: unknown) => handler(payload)
-    ipcRenderer.on('mt::rg::error', sub)
-    return () => ipcRenderer.removeListener('mt::rg::error', sub)
+  onError: (handler: (payload: RgErrorEvent) => void) => {
+    const sub = (_e: IpcRendererEvent, payload: RgErrorEvent) => handler(payload)
+    ipcRenderer.on('mt::rg::error', sub as (...args: unknown[]) => void)
+    return () => ipcRenderer.removeListener('mt::rg::error', sub as (...args: unknown[]) => void)
   },
-  onCancelled: (handler: RipgrepHandler) => {
-    const sub = (_e: IpcRendererEvent, payload: unknown) => handler(payload)
-    ipcRenderer.on('mt::rg::cancelled', sub)
-    return () => ipcRenderer.removeListener('mt::rg::cancelled', sub)
+  onCancelled: (handler: (payload: RgCancelledEvent) => void) => {
+    const sub = (_e: IpcRendererEvent, payload: RgCancelledEvent) => handler(payload)
+    ipcRenderer.on('mt::rg::cancelled', sub as (...args: unknown[]) => void)
+    return () =>
+      ipcRenderer.removeListener('mt::rg::cancelled', sub as (...args: unknown[]) => void)
   }
 }
 

@@ -41,18 +41,13 @@ export type TreeNode = TreeFolderNode
 // Search (sideBar/search.vue, searchResultItem.vue)
 // ---------------------------------------------------------------------------
 
-// Range tuple emitted by the ripgrep bridge: [[startLine, startCh], [endLine, endCh]]
-export type SearchRange = [[number, number], [number, number]]
-
-export interface SearchMatch {
-  lineText: string
-  range: SearchRange
-}
-
-export interface SearchResult {
-  filePath: string
-  matches: SearchMatch[]
-}
+// Re-export from the shared ripgrep types so sidebar components stay in sync
+// with the IPC contract.
+export type {
+  RgRange as SearchRange,
+  RgMatchEntry as SearchMatch,
+  RgTextMatchResult as SearchResult
+} from '@shared/types/ripgrep'
 
 // ---------------------------------------------------------------------------
 // Tab descriptor (sideBar/treeOpenedTab.vue)
