@@ -126,4 +126,85 @@ test.describe('Ripgrep IPC streaming', () => {
 
     expect(files.length).toBeGreaterThanOrEqual(3)
   })
+
+  test('invalid regex rejects with error instead of silently completing', async() => {
+    const error = await page.evaluate<string, string>((directory) => {
+      return new Promise<string>((resolve, reject) => {
+        const searchId = 'rg-err-' + Math.random().toString(36).slice(2, 8)
+        const offDone = window.ripgrep.onDone((raw) => {
+          const p = raw as { searchId?: string }
+          if (p?.searchId !== searchId) return
+          offDone()
+          offError()
+          reject(new Error('Expected onError but got onDone'))
+        })
+        const offError = window.ripgrep.onError((raw) => {
+          const p = raw as { searchId?: string; error?: string }
+          if (p?.searchId !== searchId) return
+          offDone()
+          offError()
+          resolve(p.error || '')
+        })
+        window.ripgrep
+          .start({
+            searchId,
+            mode: 'text',
+            directories: [directory],
+            pattern: '(',
+            options: { isRegexp: true, inclusions: ['*.md'], exclusions: [] }
+          })
+          .catch((err) => {
+            offDone()
+            offError()
+            resolve(String(err))
+          })
+      })
+    }, fixtureDir as string)
+
+    expect(typeof error).toBe('string')
+    expect(error.length).toBeGreaterThan(0)
+  })
+
+  test('valid regex succeeds after a previous invalid regex error', async() => {
+    interface RgMatch {
+      filePath: string
+    }
+    const matches = await page.evaluate<RgMatch[], string>((directory) => {
+      return new Promise<RgMatch[]>((resolve, reject) => {
+        const searchId = 'rg-ok-' + Math.random().toString(36).slice(2, 8)
+        const captured: RgMatch[] = []
+        const offMatch = window.ripgrep.onMatch((raw) => {
+          const p = raw as { searchId?: string; payload?: RgMatch }
+          if (p?.searchId === searchId && p.payload) captured.push(p.payload)
+        })
+        const offDone = window.ripgrep.onDone((raw) => {
+          const p = raw as { searchId?: string }
+          if (p?.searchId !== searchId) return
+          offMatch()
+          offDone()
+          offError()
+          resolve(captured)
+        })
+        const offError = window.ripgrep.onError((raw) => {
+          const p = raw as { searchId?: string; error?: string }
+          if (p?.searchId !== searchId) return
+          offMatch()
+          offDone()
+          offError()
+          reject(new Error(p.error || 'unexpected error'))
+        })
+        window.ripgrep
+          .start({
+            searchId,
+            mode: 'text',
+            directories: [directory],
+            pattern: 'magic-needle-[A-Z]+',
+            options: { isRegexp: true, inclusions: ['*.md'], exclusions: [] }
+          })
+          .catch(reject)
+      })
+    }, fixtureDir as string)
+
+    expect(matches.length).toBeGreaterThanOrEqual(2)
+  })
 })

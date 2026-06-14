@@ -258,6 +258,8 @@ const startTextSearch = (
     child.on('close', (code) => {
       if (code !== null && code > 1 && bufferError) {
         log.warn('Ripgrep finished with errors (exit code ' + code + '):', bufferError)
+        finishIfDone(new Error(bufferError.trim()))
+        return
       }
       if (buffer && !cancelled) {
         try {
