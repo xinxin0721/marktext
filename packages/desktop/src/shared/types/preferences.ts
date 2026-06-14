@@ -16,7 +16,7 @@ export interface IUserPreferences {
   sidebarColumn?: number
   fileSortBy?: string
   fileSortOrder?: string
-  startUpAction?: string
+  startUpAction?: 'restoreAll' | 'openLastFolder' | 'blank' | 'folder'
   defaultDirectoryToOpen?: string
   language?: string
   editorFontFamily?: string
