@@ -6,6 +6,13 @@
 // Kept intentionally open with `[key: string]: unknown` until the schema
 // is mechanically derived from schema.json in a follow-up.
 
+/**
+ * Canonical enum for `startUpAction`. Must match the `enum` array in
+ * `src/main/preferences/schema.json` — enforced by a unit test.
+ */
+export const START_UP_ACTIONS = ['restoreAll', 'openLastFolder', 'blank', 'folder'] as const
+export type StartUpAction = (typeof START_UP_ACTIONS)[number]
+
 export interface IUserPreferences {
   autoSave?: boolean
   autoSaveDelay?: number
@@ -16,7 +23,7 @@ export interface IUserPreferences {
   sidebarColumn?: number
   fileSortBy?: string
   fileSortOrder?: string
-  startUpAction?: string
+  startUpAction?: StartUpAction
   defaultDirectoryToOpen?: string
   language?: string
   editorFontFamily?: string
