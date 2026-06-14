@@ -2,17 +2,9 @@ import fs from 'fs-extra'
 import { statSync, constants, type Stats } from 'fs'
 import { ipcMain } from 'electron'
 import { isFile as commonIsFile, isDirectory as commonIsDirectory } from 'common/filesystem'
+import type { SerializedStat, FileData } from '@shared/types/files'
 
-interface SerializedStat {
-  size: number
-  mtimeMs: number
-  ctimeMs: number
-  isFile: boolean
-  isDirectory: boolean
-  isSymbolicLink: boolean
-}
-
-const serializeStat = (stats: Stats): SerializedStat => ({
+export const serializeStat = (stats: Stats): SerializedStat => ({
   size: stats.size,
   mtimeMs: stats.mtimeMs,
   ctimeMs: stats.ctimeMs,
@@ -21,7 +13,7 @@ const serializeStat = (stats: Stats): SerializedStat => ({
   isSymbolicLink: stats.isSymbolicLink()
 })
 
-const toBuffer = (data: unknown): unknown => {
+export const toBuffer = (data: FileData | null | undefined): unknown => {
   if (data == null) return data
   if (Buffer.isBuffer(data)) return data
   if (data instanceof Uint8Array) return Buffer.from(data)
@@ -44,7 +36,7 @@ export const registerFsHandlers = (): void => {
   ipcMain.handle('mt::fs::copy', (_e, src: string, dest: string) => fs.copy(src, dest))
   ipcMain.handle('mt::fs::ensure-dir', (_e, p: string) => fs.ensureDir(p))
 
-  ipcMain.handle('mt::fs::output-file', (_e, p: string, data: unknown) =>
+  ipcMain.handle('mt::fs::output-file', (_e, p: string, data: FileData) =>
     fs.outputFile(p, toBuffer(data) as string | NodeJS.ArrayBufferView)
   )
   ipcMain.handle('mt::fs::move', (_e, src: string, dest: string) =>
@@ -52,7 +44,7 @@ export const registerFsHandlers = (): void => {
   )
   ipcMain.handle('mt::fs::stat', async(_e, p: string) => serializeStat(await fs.stat(p)))
 
-  ipcMain.handle('mt::fs::write-file', (_e, p: string, data: unknown) =>
+  ipcMain.handle('mt::fs::write-file', (_e, p: string, data: FileData) =>
     fs.writeFile(p, toBuffer(data) as string | NodeJS.ArrayBufferView)
   )
   ipcMain.handle('mt::fs::read-file', async(_e, p: string, encoding?: BufferEncoding) => {

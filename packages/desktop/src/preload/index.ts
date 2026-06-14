@@ -17,6 +17,7 @@ import type {
   IpcMainEventChannels,
   BootInfo
 } from '@shared/types/ipc'
+import type { FileData } from '@shared/types/files'
 
 type RendererEventListener<K extends keyof IpcMainEventChannels> = (
   event: IpcRendererEvent,
@@ -161,10 +162,10 @@ const fileUtilsAPI = {
   emptyDir: (p: string) => invoke('mt::fs::empty-dir', p),
   copy: (src: string, dest: string) => invoke('mt::fs::copy', src, dest),
   ensureDir: (p: string) => invoke('mt::fs::ensure-dir', p),
-  outputFile: (p: string, data: string | Uint8Array) => invoke('mt::fs::output-file', p, data),
+  outputFile: (p: string, data: FileData) => invoke('mt::fs::output-file', p, data),
   move: (src: string, dest: string) => invoke('mt::fs::move', src, dest),
   stat: (p: string) => invoke('mt::fs::stat', p),
-  writeFile: (p: string, data: string | Uint8Array) => invoke('mt::fs::write-file', p, data),
+  writeFile: (p: string, data: FileData) => invoke('mt::fs::write-file', p, data),
   readFile: (p: string, encoding?: string) => invoke('mt::fs::read-file', p, encoding),
   pathExists: (p: string) => invoke('mt::fs::path-exists', p),
   unlink: (p: string) => invoke('mt::fs::unlink', p),

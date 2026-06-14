@@ -9,10 +9,25 @@ export type LineEnding = 'lf' | 'crlf'
 export interface SerializedStat {
   size: number
   mtimeMs: number
+  ctimeMs: number
   isFile: boolean
   isDirectory: boolean
-  isSymbolicLink?: boolean
+  isSymbolicLink: boolean
 }
+
+/**
+ * Data accepted by writeFile / outputFile — either a plain string or raw
+ * bytes. Matches the renderer-side `FileUtilsAPI` parameter type and the
+ * IPC contract in `ipc.ts`.
+ */
+export type FileData = string | Uint8Array
+
+/**
+ * Return type of readFile. When an encoding is supplied the result is a
+ * decoded string; otherwise raw bytes arrive as Uint8Array (Electron's
+ * structured-clone representation of a Node Buffer).
+ */
+export type ReadFileResult = string | Uint8Array
 
 export interface MarkdownDocument {
   markdown: string

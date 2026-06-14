@@ -26,6 +26,8 @@ import type {
   ExportType,
   SaveOptions,
   SerializedStat,
+  FileData,
+  ReadFileResult,
   LineEnding,
   FileChangeDetail,
   UnsavedFile
@@ -52,13 +54,13 @@ export interface IpcInvokeChannels {
   'mt::fs::is-executable': { args: [path: string]; ret: boolean }
   'mt::fs::is-file': { args: [path: string]; ret: boolean }
   'mt::fs::move': { args: [src: string, dest: string]; ret: void }
-  'mt::fs::output-file': { args: [path: string, data: string | Uint8Array]; ret: void }
+  'mt::fs::output-file': { args: [path: string, data: FileData]; ret: void }
   'mt::fs::path-exists': { args: [path: string]; ret: boolean }
-  'mt::fs::read-file': { args: [path: string, encoding?: string]; ret: string | Uint8Array }
+  'mt::fs::read-file': { args: [path: string, encoding?: string]; ret: ReadFileResult }
   'mt::fs::readdir': { args: [path: string]; ret: string[] }
   'mt::fs::stat': { args: [path: string]; ret: SerializedStat }
   'mt::fs::unlink': { args: [path: string]; ret: void }
-  'mt::fs::write-file': { args: [path: string, data: string | Uint8Array]; ret: void }
+  'mt::fs::write-file': { args: [path: string, data: FileData]; ret: void }
   'mt::i18n::is-supported': { args: [lang: string]; ret: boolean }
   'mt::i18n::load': { args: [language: string]; ret: Record<string, unknown> }
   'mt::i18n::supported': { args: []; ret: string[] }
