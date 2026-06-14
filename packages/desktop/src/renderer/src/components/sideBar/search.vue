@@ -221,7 +221,7 @@ const search = (): void => {
 
     // Options loaded from settings
     exclusions: searchExclusions.value,
-    maxFileSize: searchMaxFileSize.value || null,
+    maxFileSize: searchMaxFileSize.value || undefined,
     includeHidden: searchIncludeHidden.value,
     noIgnore: searchNoIgnore.value,
     followSymlinks: searchFollowSymlinks.value,

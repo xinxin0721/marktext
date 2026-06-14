@@ -4,13 +4,21 @@
 // to change).
 
 import { deepClone } from '../util'
+import type {
+  RgSearchOptions,
+  RgTextMatchPayload,
+  RgMatchEvent,
+  RgProgressEvent,
+  RgDoneEvent,
+  RgErrorEvent,
+  RgCancelledEvent
+} from '@shared/types/ripgrep'
 
 export type RipgrepMode = 'text' | 'files'
 
-export interface RipgrepSearchOptions {
-  didMatch?: (payload: unknown) => void
-  didSearchPaths?: (num: unknown) => void
-  [key: string]: unknown
+export interface RipgrepSearchOptions extends RgSearchOptions {
+  didMatch?: (payload: RgTextMatchPayload | string) => void
+  didSearchPaths?: (num: number) => void
 }
 
 export interface CancellableSearch extends Promise<void> {
@@ -19,16 +27,9 @@ export interface CancellableSearch extends Promise<void> {
 
 interface StartArgs {
   mode: RipgrepMode
-  directories: unknown
-  pattern: unknown
+  directories: string[]
+  pattern: string
   options: RipgrepSearchOptions
-}
-
-interface RipgrepPayloadEnvelope {
-  searchId: string
-  payload?: unknown
-  num?: unknown
-  error?: string
 }
 
 let nextId = 1
@@ -56,39 +57,34 @@ const startSearch = ({ mode, directories, pattern, options }: StartArgs): Cancel
   }
 
   const promise = new Promise<void>((resolve, reject) => {
-    offMatch = window.ripgrep.onMatch((payload: unknown) => {
-      const env = payload as RipgrepPayloadEnvelope | null
-      if (!env || env.searchId !== searchId) return
+    offMatch = window.ripgrep.onMatch((env: RgMatchEvent) => {
+      if (env.searchId !== searchId) return
       try {
         didMatch(env.payload)
       } catch (err) {
         console.error(err)
       }
     })
-    offProgress = window.ripgrep.onProgress((payload: unknown) => {
-      const env = payload as RipgrepPayloadEnvelope | null
-      if (!env || env.searchId !== searchId) return
+    offProgress = window.ripgrep.onProgress((env: RgProgressEvent) => {
+      if (env.searchId !== searchId) return
       try {
         didSearchPaths(env.num)
       } catch (err) {
         console.error(err)
       }
     })
-    offDone = window.ripgrep.onDone((payload: unknown) => {
-      const env = payload as RipgrepPayloadEnvelope | null
-      if (!env || env.searchId !== searchId) return
+    offDone = window.ripgrep.onDone((env: RgDoneEvent) => {
+      if (env.searchId !== searchId) return
       cleanup()
       resolve()
     })
-    offError = window.ripgrep.onError((payload: unknown) => {
-      const env = payload as RipgrepPayloadEnvelope | null
-      if (!env || env.searchId !== searchId) return
+    offError = window.ripgrep.onError((env: RgErrorEvent) => {
+      if (env.searchId !== searchId) return
       cleanup()
       reject(new Error(env.error || 'Ripgrep search failed'))
     })
-    offCancelled = window.ripgrep.onCancelled((payload: unknown) => {
-      const env = payload as RipgrepPayloadEnvelope | null
-      if (!env || env.searchId !== searchId) return
+    offCancelled = window.ripgrep.onCancelled((env: RgCancelledEvent) => {
+      if (env.searchId !== searchId) return
       cleanup()
       resolve()
     })
@@ -98,9 +94,9 @@ const startSearch = ({ mode, directories, pattern, options }: StartArgs): Cancel
     // do a JSON round-trip on the remaining options to get plain values.
 
     const { didMatch: _a, didSearchPaths: _b, ...rest } = options
-    let serializable: unknown
+    let serializable: RgSearchOptions
     try {
-      serializable = deepClone(rest)
+      serializable = deepClone(rest) as RgSearchOptions
     } catch {
       serializable = rest
     }

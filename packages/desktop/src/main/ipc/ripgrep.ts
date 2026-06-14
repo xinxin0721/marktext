@@ -3,6 +3,7 @@ import path from 'path'
 import { ipcMain, type WebContents } from 'electron'
 import log from 'electron-log'
 import { rgPath as bundledRgPath } from '@vscode/ripgrep'
+import type { RgSearchOptions, RgRequest } from '@shared/types/ripgrep'
 
 const resolveRgPath = (): string => {
   if (process.env.MARKTEXT_RIPGREP_PATH) return process.env.MARKTEXT_RIPGREP_PATH
@@ -150,26 +151,12 @@ const prepareRegexp = (regexpStr: string): string => {
 
 const isMultilineRegexp = (regexpStr: string): boolean => regexpStr.includes('\\n')
 
-interface SearchOptions {
-  isRegexp?: boolean
-  isCaseSensitive?: boolean
-  isWholeWord?: boolean
-  followSymlinks?: boolean
-  maxFileSize?: number | string
-  includeHidden?: boolean
-  noIgnore?: boolean
-  leadingContextLineCount?: number
-  trailingContextLineCount?: number
-  inclusions?: string[]
-  exclusions?: string[]
-}
-
 const startTextSearch = (
   sender: WebContents,
   searchId: string,
   directories: string[],
   pattern: string,
-  options: SearchOptions
+  options: RgSearchOptions
 ): void => {
   const rgPath = resolveRgPath()
   const children: ChildProcess[] = []
@@ -327,7 +314,7 @@ const startFileSearch = (
   sender: WebContents,
   searchId: string,
   directories: string[],
-  options: SearchOptions
+  options: RgSearchOptions
 ): void => {
   const rgPath = resolveRgPath()
   const children: ChildProcess[] = []
@@ -415,16 +402,8 @@ const startFileSearch = (
   }
 }
 
-interface RipgrepRequest {
-  searchId: string
-  mode: 'files' | 'text'
-  directories: string[]
-  pattern: string
-  options: SearchOptions
-}
-
 export const registerRipgrepHandlers = (): void => {
-  ipcMain.handle('mt::rg::start', (event, req: RipgrepRequest) => {
+  ipcMain.handle('mt::rg::start', (event, req: RgRequest) => {
     const { searchId, mode, directories, pattern, options } = req
     cleanupAtSenderDestroy(event.sender)
     if (mode === 'files') startFileSearch(event.sender, searchId, directories, options || {})

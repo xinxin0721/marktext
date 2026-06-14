@@ -12,6 +12,14 @@ import type {
 } from '@shared/types/ipc'
 import type { MenuTemplate, MenuPopupPosition } from '@shared/types/menu'
 import type { SerializedStat } from '@shared/types/files'
+import type {
+  RgRequest,
+  RgMatchEvent,
+  RgProgressEvent,
+  RgDoneEvent,
+  RgErrorEvent,
+  RgCancelledEvent
+} from '@shared/types/ripgrep'
 
 declare global {
   // ---- Build-time defines (electron-vite `define`) ----
@@ -148,13 +156,13 @@ declare global {
   }
 
   interface RipgrepAPI {
-    start(req: unknown): Promise<{ searchId: string }>
+    start(req: RgRequest): Promise<boolean>
     cancel(searchId: string): void
-    onMatch(handler: (payload: unknown) => void): () => void
-    onProgress(handler: (payload: unknown) => void): () => void
-    onDone(handler: (payload: unknown) => void): () => void
-    onError(handler: (payload: unknown) => void): () => void
-    onCancelled(handler: (payload: unknown) => void): () => void
+    onMatch(handler: (payload: RgMatchEvent) => void): () => void
+    onProgress(handler: (payload: RgProgressEvent) => void): () => void
+    onDone(handler: (payload: RgDoneEvent) => void): () => void
+    onError(handler: (payload: RgErrorEvent) => void): () => void
+    onCancelled(handler: (payload: RgCancelledEvent) => void): () => void
   }
 
   interface UploaderAPI {
